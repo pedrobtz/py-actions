@@ -28,6 +28,8 @@ jobs:
 | `lint` | Run `ruff check` and `ruff format --check` | `true` |
 | `uv-args` | More arguments for `uv run` and `uv sync`, such as `--all-extras` | none |
 | `pytest-args` | Arguments for pytest | none |
+| `env` | Environment variables for the tests, one `NAME=value` on each line. Not for secrets. | none |
+| `check` | A bash script to run after pytest passed, in each job of `linux`, `windows` and `macos`. `uv run` in it uses the Python of that run. | none |
 | `working-directory` | Where `pyproject.toml` and `uv.lock` are | `.` |
 | `timeout-minutes` | For each test job | `30` |
 

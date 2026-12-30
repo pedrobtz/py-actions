@@ -27,6 +27,13 @@ jobs:
       newest: "3.14"
       uv-args: --all-extras
       pytest-args: -n auto
+      env: |
+        SAMPLE_ONE=1
+        SAMPLE_TEXT=two words
+      check: |
+        test "$SAMPLE_TEXT" = "two words"
+        got=$(uv run --frozen --all-extras python -c 'import sys; print("%d.%d" % sys.version_info[:2])' | tr -d '\r')
+        test "$got" = "$UV_PYTHON"
 
   workflows:
     runs-on: ubuntu-latest
