@@ -46,6 +46,10 @@ on:
         description: A bash script to run after pytest, on each system and with each Python of linux, windows and macos. `uv run` in it uses that Python.
         type: string
         default: ""
+      cache-path:
+        description: A directory to keep from one run to the next, such as one for downloads. A changed uv.lock starts a new one.
+        type: string
+        default: ""
       working-directory:
         description: The directory with pyproject.toml and uv.lock.
         type: string
@@ -99,6 +103,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Restore ${{ inputs.cache-path }}
+        if: inputs.cache-path != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ inputs.cache-path }}
+          key: py-actions-locked-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/uv.lock') }}
       - name: Set the environment variables
         if: inputs.env != ''
         env:
@@ -138,6 +148,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Restore ${{ inputs.cache-path }}
+        if: inputs.cache-path != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ inputs.cache-path }}
+          key: py-actions-locked-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/uv.lock') }}
       - name: Set the environment variables
         if: inputs.env != ''
         env:
@@ -177,6 +193,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Restore ${{ inputs.cache-path }}
+        if: inputs.cache-path != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ inputs.cache-path }}
+          key: py-actions-locked-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/uv.lock') }}
       - name: Set the environment variables
         if: inputs.env != ''
         env:
@@ -214,6 +236,12 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ inputs.lowest }}
+      - name: Restore ${{ inputs.cache-path }}
+        if: inputs.cache-path != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ inputs.cache-path }}
+          key: py-actions-lowest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/uv.lock') }}
       - name: Set the environment variables
         if: inputs.env != ''
         env:
@@ -240,6 +268,12 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ inputs.newest }}
+      - name: Restore ${{ inputs.cache-path }}
+        if: inputs.cache-path != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ inputs.cache-path }}
+          key: py-actions-newest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/uv.lock') }}
       - name: Set the environment variables
         if: inputs.env != ''
         env:

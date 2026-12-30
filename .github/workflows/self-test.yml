@@ -27,6 +27,7 @@ jobs:
       newest: "3.14"
       uv-args: --all-extras
       pytest-args: -n auto
+      cache-path: ~/.py-actions-sample
       env: |
         SAMPLE_ONE=1
         SAMPLE_TEXT=two words
@@ -34,6 +35,8 @@ jobs:
         test "$SAMPLE_TEXT" = "two words"
         got=$(uv run --frozen --all-extras python -c 'import sys; print("%d.%d" % sys.version_info[:2])' | tr -d '\r')
         test "$got" = "$UV_PYTHON"
+        ls ~/.py-actions-sample || echo "nothing was kept yet"
+        mkdir -p ~/.py-actions-sample && echo kept > ~/.py-actions-sample/kept.txt
 
   workflows:
     runs-on: ubuntu-latest
