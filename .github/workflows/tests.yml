@@ -38,6 +38,14 @@ on:
         description: Arguments for pytest, such as -n auto. Split at spaces.
         type: string
         default: ""
+      env:
+        description: Environment variables for the tests, one NAME=value on each line.
+        type: string
+        default: ""
+      check:
+        description: A bash script to run after pytest, on each system and with each Python of linux, windows and macos. `uv run` in it uses that Python.
+        type: string
+        default: ""
       working-directory:
         description: The directory with pyproject.toml and uv.lock.
         type: string
@@ -54,6 +62,7 @@ env:
   UV_PYTHON_DOWNLOADS: automatic
   UV_ARGS: ${{ inputs.uv-args }}
   PYTEST_ARGS: ${{ inputs.pytest-args }}
+  CHECK: ${{ inputs.check }}
 
 jobs:
   lint:
@@ -69,8 +78,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv run --frozen $UV_ARGS ruff check .
-      - run: uv run --frozen $UV_ARGS ruff format --check .
+      - run: uv run --frozen --only-group dev ruff check .
+      - run: uv run --frozen --only-group dev ruff format --check .
 
   linux:
     name: linux (${{ matrix.python }})
@@ -90,6 +99,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Set the environment variables
+        if: inputs.env != ''
+        env:
+          VARIABLES: ${{ inputs.env }}
+        run: printf '%s\n' "$VARIABLES" >> "$GITHUB_ENV"
       - name: Test with each Python
         env:
           PYTHONS: ${{ matrix.python }}
@@ -97,7 +111,8 @@ jobs:
           failed=""
           for python in $PYTHONS; do
             echo "::group::Python $python"
-            uv run --frozen $UV_ARGS --python "$python" pytest $PYTEST_ARGS || failed="$failed $python"
+            { uv run --frozen $UV_ARGS --python "$python" pytest $PYTEST_ARGS &&
+              UV_PYTHON="$python" bash -e -o pipefail -c "$CHECK"; } || failed="$failed $python"
             echo "::endgroup::"
           done
           if [ -n "$failed" ]; then
@@ -123,6 +138,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Set the environment variables
+        if: inputs.env != ''
+        env:
+          VARIABLES: ${{ inputs.env }}
+        run: printf '%s\n' "$VARIABLES" >> "$GITHUB_ENV"
       - name: Test with each Python
         env:
           PYTHONS: ${{ matrix.python }}
@@ -130,7 +150,8 @@ jobs:
           failed=""
           for python in $PYTHONS; do
             echo "::group::Python $python"
-            uv run --frozen $UV_ARGS --python "$python" pytest $PYTEST_ARGS || failed="$failed $python"
+            { uv run --frozen $UV_ARGS --python "$python" pytest $PYTEST_ARGS &&
+              UV_PYTHON="$python" bash -e -o pipefail -c "$CHECK"; } || failed="$failed $python"
             echo "::endgroup::"
           done
           if [ -n "$failed" ]; then
@@ -156,6 +177,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Set the environment variables
+        if: inputs.env != ''
+        env:
+          VARIABLES: ${{ inputs.env }}
+        run: printf '%s\n' "$VARIABLES" >> "$GITHUB_ENV"
       - name: Test with each Python
         env:
           PYTHONS: ${{ matrix.python }}
@@ -163,7 +189,8 @@ jobs:
           failed=""
           for python in $PYTHONS; do
             echo "::group::Python $python"
-            uv run --frozen $UV_ARGS --python "$python" pytest $PYTEST_ARGS || failed="$failed $python"
+            { uv run --frozen $UV_ARGS --python "$python" pytest $PYTEST_ARGS &&
+              UV_PYTHON="$python" bash -e -o pipefail -c "$CHECK"; } || failed="$failed $python"
             echo "::endgroup::"
           done
           if [ -n "$failed" ]; then
@@ -187,6 +214,11 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ inputs.lowest }}
+      - name: Set the environment variables
+        if: inputs.env != ''
+        env:
+          VARIABLES: ${{ inputs.env }}
+        run: printf '%s\n' "$VARIABLES" >> "$GITHUB_ENV"
       - run: uv lock --upgrade --resolution lowest-direct
       - run: uv sync --frozen $UV_ARGS
       - run: uv pip list
@@ -208,6 +240,11 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ inputs.newest }}
+      - name: Set the environment variables
+        if: inputs.env != ''
+        env:
+          VARIABLES: ${{ inputs.env }}
+        run: printf '%s\n' "$VARIABLES" >> "$GITHUB_ENV"
       - run: uv lock --upgrade --resolution highest
       - run: uv sync --frozen $UV_ARGS
       - run: uv pip list
