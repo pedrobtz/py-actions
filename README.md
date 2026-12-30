@@ -30,6 +30,7 @@ jobs:
 | `pytest-args` | Arguments for pytest | none |
 | `env` | Environment variables for the tests, one `NAME=value` on each line. Not for secrets. | none |
 | `check` | A bash script to run after pytest passed, in each job of `linux`, `windows` and `macos`. `uv run` in it uses the Python of that run. | none |
+| `cache-path` | A directory to keep from one run to the next, such as one for downloads. Each system has its own, and a changed `uv.lock` starts a new one. | none |
 | `working-directory` | Where `pyproject.toml` and `uv.lock` are | `.` |
 | `timeout-minutes` | For each test job | `30` |
 
