@@ -1,0 +1,40 @@
+name: release
+
+# Moves the major tag, such as v1, to a release when it is published. Callers use that tag.
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  major-tag:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # a tag is moved
+    steps:
+      # The token stays in .git/config, because `git push` needs it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1  # zizmor: ignore[artipacked]
+        with:
+          fetch-depth: 0
+      - name: Point the major tag at this release
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! [[ $TAG =~ ^(v[0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::notice::$TAG is not vX.Y.Z: the major tag stays."
+            exit 0
+          fi
+          major="${BASH_REMATCH[1]}"
+          newest=$(git tag -l "$major.*.*" | sort -V | tail -1)
+          if [ "$newest" != "$TAG" ]; then
+            echo "::notice::$TAG is older than $newest: the major tag stays."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f -a "$major" "$TAG^{commit}" -m "$major -> $TAG"
+          git push --force origin "refs/tags/$major"

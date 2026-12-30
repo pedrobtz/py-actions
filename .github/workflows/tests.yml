@@ -1,0 +1,212 @@
+name: tests
+
+# Lint and pytest for a project that uses uv, on the systems and Pythons that the caller names.
+# See README.md.
+
+on:
+  workflow_call:
+    inputs:
+      linux:
+        description: "JSON list with one job for each item, such as '[\"3.11\", \"3.12\"]'. An item can name several Pythons, which then run in turn: '[\"3.11 3.12\"]'."
+        type: string
+        default: "[]"
+      windows:
+        description: The same for Windows.
+        type: string
+        default: "[]"
+      macos:
+        description: The same for macOS. Few of its runners are free at a time, so let jobs share Pythons.
+        type: string
+        default: "[]"
+      lowest:
+        description: Python for a run with the lowest direct dependencies. Empty for none.
+        type: string
+        default: ""
+      newest:
+        description: Python for a run with the newest dependencies, whatever uv.lock says. Empty for none.
+        type: string
+        default: ""
+      lint:
+        description: Run ruff check and ruff format --check.
+        type: boolean
+        default: true
+      uv-args:
+        description: More arguments for uv run and uv sync, such as --all-extras. Split at spaces.
+        type: string
+        default: ""
+      pytest-args:
+        description: Arguments for pytest, such as -n auto. Split at spaces.
+        type: string
+        default: ""
+      working-directory:
+        description: The directory with pyproject.toml and uv.lock.
+        type: string
+        default: "."
+      timeout-minutes:
+        description: For each test job.
+        type: number
+        default: 30
+
+permissions:
+  contents: read
+
+env:
+  UV_PYTHON_DOWNLOADS: automatic
+  UV_ARGS: ${{ inputs.uv-args }}
+  PYTEST_ARGS: ${{ inputs.pytest-args }}
+
+defaults:
+  run:
+    shell: bash # on Windows too
+
+jobs:
+  lint:
+    if: inputs.lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --frozen $UV_ARGS ruff check .
+      - run: uv run --frozen $UV_ARGS ruff format --check .
+
+  linux:
+    name: linux (${{ matrix.python }})
+    if: inputs.linux != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(inputs.linux) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Test with each Python
+        env:
+          PYTHONS: ${{ matrix.python }}
+        run: |
+          failed=""
+          for python in $PYTHONS; do
+            echo "::group::Python $python"
+            uv run --frozen $UV_ARGS --python "$python" pytest $PYTEST_ARGS || failed="$failed $python"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::failed with Python$failed"
+            exit 1
+          fi
+
+  windows:
+    name: windows (${{ matrix.python }})
+    if: inputs.windows != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(inputs.windows) }}
+    runs-on: windows-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Test with each Python
+        env:
+          PYTHONS: ${{ matrix.python }}
+        run: |
+          failed=""
+          for python in $PYTHONS; do
+            echo "::group::Python $python"
+            uv run --frozen $UV_ARGS --python "$python" pytest $PYTEST_ARGS || failed="$failed $python"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::failed with Python$failed"
+            exit 1
+          fi
+
+  macos:
+    name: macos (${{ matrix.python }})
+    if: inputs.macos != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(inputs.macos) }}
+    runs-on: macos-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Test with each Python
+        env:
+          PYTHONS: ${{ matrix.python }}
+        run: |
+          failed=""
+          for python in $PYTHONS; do
+            echo "::group::Python $python"
+            uv run --frozen $UV_ARGS --python "$python" pytest $PYTEST_ARGS || failed="$failed $python"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::failed with Python$failed"
+            exit 1
+          fi
+
+  lowest:
+    name: lowest dependencies (${{ inputs.lowest }})
+    if: inputs.lowest != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ inputs.lowest }}
+      - run: uv lock --upgrade --resolution lowest-direct
+      - run: uv sync --frozen $UV_ARGS
+      - run: uv pip list
+      - run: uv run --no-sync pytest $PYTEST_ARGS
+
+  newest:
+    name: newest dependencies (${{ inputs.newest }})
+    if: inputs.newest != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ inputs.newest }}
+      - run: uv lock --upgrade --resolution highest
+      - run: uv sync --frozen $UV_ARGS
+      - run: uv pip list
+      - run: uv run --no-sync pytest $PYTEST_ARGS
